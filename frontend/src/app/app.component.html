@@ -1,0 +1,151 @@
+<header class="topbar">
+  <a class="brand" href="#" aria-label="FindBack home">
+    <span class="brand-mark">F</span>
+    <span>findback<span class="brand-dot">.</span></span>
+  </a>
+  <nav><a href="#browse">Browse reports</a><a href="#how">How it works</a></nav>
+  <button
+  type="button"
+  class="button button-light"
+  (click)="showForm = true">
+  ＋ Report an item
+</button>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="pulse"></span> A little help goes a long way</div>
+      <h1>Lost something?<br><span>Found something?</span></h1>
+      <p>Good people help good things find their way home. Share a report and reconnect belongings with the people who miss them.</p>
+      <div class="hero-actions">
+      <button
+  type="button"
+  class="button button-primary"
+  (click)="showForm = true">
+  ＋ Create a report
+</button>
+        <a class="text-link" href="#browse">Explore community reports <span>→</span></a>
+      </div>
+    </div>
+    <div class="hero-art" aria-label="Illustration of a lost-and-found box">
+      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+      <div class="spark spark-one">✦</div><div class="spark spark-two">✧</div>
+      <div class="art-card card-back"><span>FOUND</span><div class="mini-line"></div><div class="mini-line short"></div></div>
+      <div class="art-card card-front"><div class="box-icon">⌕</div><strong>Find what matters.</strong><small>One community. Many connections.</small><span class="art-tag">community powered</span></div>
+      <div class="floating-heart">♡</div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div><strong>{{ reports.length }}</strong><span>Total reports shown</span></div>
+    <div><strong>{{ lostCount }}</strong><span>Lost items</span></div>
+    <div><strong>{{ foundCount }}</strong><span>Found items</span></div>
+    <div><strong>{{ openCount }}</strong><span>Still need help</span></div>
+  </section>
+
+  <section class="content-section" id="browse">
+    <div class="section-heading">
+      <div><div class="eyebrow">COMMUNITY BOARD</div><h2>Help make a <span>connection.</span></h2><p>Browse recent reports from your community.</p></div>
+      <button class="button button-primary" (click)="showForm = !showForm">＋ Post an item</button>
+    </div>
+
+    <div class="notice success" *ngIf="success">{{ success }}</div>
+    <div class="notice error" *ngIf="error">{{ error }}</div>
+
+    <section class="form-panel" *ngIf="showForm">
+      <div class="form-heading"><div><div class="eyebrow">COMMUNITY CONTRIBUTION</div><h3>Share a report</h3></div><button class="close-button" (click)="showForm = false" aria-label="Close form">×</button></div>
+      <form [formGroup]="reportForm" (ngSubmit)="submitReport()">
+        <div class="form-grid">
+          <label>Report title<input formControlName="title" placeholder="e.g. Blue water bottle"></label>
+          <label>Report type<select formControlName="type"><option value="LOST">I lost something</option><option value="FOUND">I found something</option></select></label>
+          <label>Category<select formControlName="category"><option>Electronics</option><option>Accessories</option><option>Documents</option><option>Clothing</option><option>Bags</option><option>Keys</option><option>Other</option></select></label>
+          <label>Location<input formControlName="location" placeholder="Where was it lost or found?"></label>
+          <label>Date<input type="date" formControlName="incidentDate"></label>
+          <label>Your name<input formControlName="contactName" placeholder="Contact person"></label>
+          <label>Email address<input type="email" formControlName="contactEmail" placeholder="you@example.com"></label>
+          <label>
+  Upload Image
+  <span class="optional">(optional - JPG, PNG, WEBP, max 5MB)</span>
+
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    (change)="onImageSelected($event)"
+  >
+</label>
+
+<div *ngIf="imagePreview" class="image-preview">
+  <p>Image Preview</p>
+  <img [src]="imagePreview" alt="Selected image preview">
+</div>
+          <label class="full-width">Description<textarea rows="3" formControlName="description" placeholder="Add useful details that can help identify the item..."></textarea></label>
+        </div>
+        <p class="form-hint">Please don't include sensitive personal information in the description.</p>
+        <button type="submit" [disabled]="uploadingImage">
+  {{ uploadingImage ? 'Uploading Image...' : 'Publish Report' }}
+</button>
+      </form>
+    </section>
+
+    <div class="filters">
+      <div class="search-box"><span>⌕</span><input [(ngModel)]="keyword" (keyup.enter)="loadReports()" placeholder="Search items or details..." aria-label="Search reports"><button (click)="loadReports()">Search</button></div>
+      <select [(ngModel)]="selectedType" (change)="loadReports()" aria-label="Filter by type"><option value="ALL">All reports</option><option value="LOST">Lost items</option><option value="FOUND">Found items</option></select>
+      <select [(ngModel)]="category" (change)="loadReports()" aria-label="Filter by category"><option value="">All categories</option><option>Electronics</option><option>Accessories</option><option>Documents</option><option>Clothing</option><option>Bags</option><option>Keys</option><option>Other</option></select>
+      <input class="location-filter" [(ngModel)]="location" (keyup.enter)="loadReports()" placeholder="Filter by location" aria-label="Filter by location">
+      <button class="filter-reset" (click)="selectedType='ALL';category='';keyword='';location='';loadReports()">Reset</button>
+    </div>
+
+    <div class="loading" *ngIf="loading">Loading community reports...</div>
+    <div class="empty-state" *ngIf="!loading && reports.length === 0"><div>⌕</div><h3>No reports found</h3><p>Try changing your filters, or be the first to post a report.</p><button class="button button-primary" (click)="showForm = true">Create a report</button></div>
+
+    <div class="report-grid" *ngIf="!loading && reports.length">
+      <article class="report-card" *ngFor="let report of reports; trackBy: trackById" (click)="viewReport(report)" tabindex="0" (keyup.enter)="viewReport(report)">
+        <div class="report-visual" [class.lost-visual]="report.type === 'LOST'" [class.found-visual]="report.type === 'FOUND'">
+          <img *ngIf="report.imageUrl" [src]="report.imageUrl" [alt]="report.title" (error)="$any($event.target).style.display='none'">
+          <span *ngIf="!report.imageUrl">{{ report.type === 'LOST' ? '⌕' : '✦' }}</span>
+          <b [class.badge-lost]="report.type === 'LOST'" [class.badge-found]="report.type === 'FOUND'">{{ report.type }}</b>
+        </div>
+        <div class="report-body">
+          <div class="report-meta"><span>{{ report.category }}</span><span>·</span><span>{{ report.incidentDate | date:'mediumDate' }}</span></div>
+          <h3>{{ report.title }}</h3>
+          <p>{{ report.description }}</p>
+          <div class="report-footer"><span>⌖ {{ report.location }}</span><span class="status" [class.resolved]="report.status === 'RESOLVED'">{{ report.status }}</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="how-section" id="how">
+    <div class="eyebrow">SIMPLE BY DESIGN</div><h2>Three steps. <span>One less worry.</span></h2>
+    <div class="steps">
+      <div><div class="step-number">01</div><h3>Share the details</h3><p>Post a clear description of the item and where it was lost or found.</p></div>
+      <div><div class="step-number">02</div><h3>Explore reports</h3><p>Search the community board and look for details that match your item.</p></div>
+      <div><div class="step-number">03</div><h3>Make contact</h3><p>Reach out to the reporter and coordinate a safe handover.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><a class="brand" href="#"><span class="brand-mark">F</span><span>findback<span class="brand-dot">.</span></span></a><span>Small acts of kindness bring things home.</span><span>FindBack · Community MVP</span></footer>
+
+<div class="modal-backdrop" *ngIf="selectedReport" (click)="closeDetails()">
+  <section class="detail-modal" (click)="$event.stopPropagation()">
+    <button class="close-button modal-close" (click)="closeDetails()">×</button>
+   <div class="eyebrow">
+  {{ selectedReport.type }} REPORT · {{ selectedReport.category }}
+</div>
+
+<div class="detail-image" *ngIf="selectedReport.imageUrl">
+  <img
+    [src]="selectedReport.imageUrl"
+    [alt]="selectedReport.title"
+  >
+</div>
+
+<h2>{{ selectedReport.title }}</h2>
+    <p>{{ selectedReport.description }}</p>
+    <dl><dt>Location</dt><dd>{{ selectedReport.location }}</dd><dt>Date</dt><dd>{{ selectedReport.incidentDate | date:'longDate' }}</dd><dt>Reported by</dt><dd>{{ selectedReport.contactName }}</dd><dt>Contact</dt><dd><a [href]="'mailto:' + selectedReport.contactEmail">{{ selectedReport.contactEmail }}</a></dd><dt>Status</dt><dd>{{ selectedReport.status }}</dd></dl>
+    <button *ngIf="selectedReport.status !== 'RESOLVED'" class="button button-primary" (click)="markResolved(selectedReport)">Mark as resolved</button>
+    <p class="form-hint">Only mark a report resolved when the item has been safely returned or the issue is closed.</p>
+  </section>
+</div>
