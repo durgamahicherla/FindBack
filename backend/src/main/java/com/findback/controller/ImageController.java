@@ -13,7 +13,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/images")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = {
+    "http://localhost:4200",
+    "https://findback-two-alpha.vercel.app"
+})
 public class ImageController {
 
     private final ImageStorageService imageStorageService;

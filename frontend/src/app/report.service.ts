@@ -8,14 +8,14 @@ import { Report, ReportRequest, ReportStatus, ReportType } from './report.model'
 @Injectable({ providedIn: 'root' })
 export class ReportService {
   private http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/reports';
+  private readonly apiUrl = 'https://findback-api-2sq9.onrender.com/api/reports';
 
     uploadImage(file: File): Observable<{ imageUrl: string }> {
     const formData = new FormData();
     formData.append('file', file);
 
     return this.http.post<{ imageUrl: string }>(
-      'http://localhost:8080/api/images',
+      'https://findback-api-2sq9.onrender.com/api/images',
       formData
     );
   }
