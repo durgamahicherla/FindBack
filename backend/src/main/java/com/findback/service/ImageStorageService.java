@@ -1,21 +1,23 @@
 
 package com.findback.service;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.*;
 import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class ImageStorageService {
 
-    @Value("${file.upload-dir}")
-    private String uploadDir;
+    private final Cloudinary cloudinary;
+
+    public ImageStorageService(Cloudinary cloudinary) {
+        this.cloudinary = cloudinary;
+    }
 
     private static final Set<String> ALLOWED_TYPES =
         Set.of("image/jpeg", "image/png", "image/webp");
@@ -27,34 +29,47 @@ public class ImageStorageService {
         }
 
         if (!ALLOWED_TYPES.contains(file.getContentType())) {
-            throw new IllegalArgumentException("Only JPG, PNG and WEBP images are allowed.");
+            throw new IllegalArgumentException(
+                "Only JPG, PNG and WEBP images are allowed."
+            );
         }
 
         if (file.getSize() > 5 * 1024 * 1024) {
-            throw new IllegalArgumentException("Image size must be below 5MB.");
+            throw new IllegalArgumentException(
+                "Image size must be below 5MB."
+            );
         }
 
-        String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
+        String extension = "";
 
-        if (extension == null ||
-            !Set.of("jpg", "jpeg", "png", "webp")
-                .contains(extension.toLowerCase())) {
-            throw new IllegalArgumentException("Invalid image extension.");
+        String originalFilename = file.getOriginalFilename();
+
+        if (originalFilename != null) {
+            int dotIndex = originalFilename.lastIndexOf(".");
+            if (dotIndex >= 0) {
+                extension = originalFilename.substring(dotIndex + 1)
+                    .toLowerCase();
+            }
         }
 
-        Path directory = Paths.get(uploadDir).toAbsolutePath().normalize();
-        Files.createDirectories(directory);
-
-        String filename = UUID.randomUUID() + "." + extension.toLowerCase();
-        Path destination = directory.resolve(filename).normalize();
-
-        if (!destination.startsWith(directory)) {
-            throw new IllegalArgumentException("Invalid file path.");
+        if (!Set.of("jpg", "jpeg", "png", "webp")
+                .contains(extension)) {
+            throw new IllegalArgumentException(
+                "Invalid image extension."
+            );
         }
 
-        Files.copy(file.getInputStream(), destination,
-                   StandardCopyOption.REPLACE_EXISTING);
+        String publicId = UUID.randomUUID().toString();
 
-        return filename;
+        var result = cloudinary.uploader().upload(
+            file.getBytes(),
+            ObjectUtils.asMap(
+                "public_id", publicId,
+                "folder", "findback",
+                "resource_type", "image"
+            )
+        );
+
+        return result.get("secure_url").toString();
     }
 }

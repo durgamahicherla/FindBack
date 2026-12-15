@@ -26,9 +26,7 @@ public class ImageController {
     public ResponseEntity<Map<String, String>> uploadImage(
             @RequestParam("file") MultipartFile file) throws IOException {
 
-        String filename = imageStorageService.store(file);
-
-        String imageUrl = "http://localhost:8080/uploads/" + filename;
+        String imageUrl = imageStorageService.store(file);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("imageUrl", imageUrl));
